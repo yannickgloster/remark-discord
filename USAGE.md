@@ -1,13 +1,24 @@
 # Using remark-discord
 
-This guide covers 1.1.0. Install the [parser dependencies](./README.md) and use ESM imports. Both the default export and the named `remarkDiscord` export work with remark-parse 11 and unified 11.
+Choose the plugin that matches your input. Both use ESM imports and share the same [resolvers](#resolve-display-values).
+
+- **Discord message text** — Use `remarkDiscord` with remark-parse and unified. Both the default and named exports work. To render the resulting Markdown tree, use the [HTML handlers](#render-html).
+- **Existing HTML** — Use the named `rehypeDiscord` export with a rehype processor. See the [standalone example](./README.md#render-existing-html-with-rehype).
+
+## Existing HTML
+
+`rehypeDiscord` transforms text nodes in a hast tree. It recognizes mentions, broadcast pings, custom and Unicode emoji, timestamps, slash commands, guild navigation, and spoilers. It preserves HTML structure and whitespace. It skips links, code, preformatted text, scripts, styles, and elements already marked with a `discord-*` class. It does not sanitize the surrounding HTML.
+
+In HTML source, write `&lt;t:1700000000:R&gt;` for a timestamp. In a hand-built hast text node, use `<t:1700000000:R>` directly. The plugin pairs `||` delimiters within one parent, including across inline elements like `<strong>`. It leaves unmatched markers and block boundaries alone.
+
+Pass `resolver`, `unicodeEmoji`, `spoilers`, `locale`, `timeZone`, and `now` directly to `.use(rehypeDiscord, options)`. The options type is `RehypeDiscordOptions`. With a resolver, use `await processor.process(html)` or `await processor.run(tree)`. Without a resolver, `processSync` and `runSync` also work. Repeated mentions share a lookup across the document.
 
 ## Render HTML
 
 For a bot that already receives Discord messages, see [Render messages with discord.js](./README.md#render-messages-with-discordjs). The example below uses a local map so you can try it without a bot.
 
 ```sh
-npm install remark-rehype rehype-stringify
+npm install remark-parse remark-rehype rehype-stringify
 ```
 
 ```js

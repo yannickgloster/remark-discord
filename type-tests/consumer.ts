@@ -1,3 +1,4 @@
+import parseHtml from "rehype-parse";
 import { unified } from "unified";
 import parse from "remark-parse";
 import rehype from "remark-rehype";
@@ -7,6 +8,8 @@ import discord, {
   type DiscordResolver,
   createDiscordHandlers,
   rehypeGitLinks,
+  rehypeDiscord,
+  type RehypeDiscordOptions,
   formatDiscordTimestamp,
 } from "remark-discord";
 
@@ -33,3 +36,14 @@ await parser()
   .use(rehypeGitLinks)
   .use(stringify)
   .process("ok");
+
+const htmlOptions: RehypeDiscordOptions = {
+  resolver,
+  spoilers: "redact",
+  unicodeEmoji: true,
+};
+await unified()
+  .use(parseHtml, { fragment: true })
+  .use(rehypeDiscord, htmlOptions)
+  .use(stringify)
+  .process("<p>&lt;@42&gt;</p>");

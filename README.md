@@ -1,6 +1,6 @@
 # remark-discord
 
-remark-discord parses Discord messages into a [remark](https://github.com/remarkjs/remark) syntax tree. It runs locally without a bot token or a connection to Discord.
+Parse Discord Markdown with [remark](https://github.com/remarkjs/remark) or render Discord mentions, emoji, timestamps, and spoilers in existing HTML with [rehype](https://github.com/rehypejs/rehype). Both plugins run locally without a bot token or a connection to Discord.
 
 - Read IDs, command paths, emoji names, and timestamp styles directly from typed nodes.
 - Parse multiline quotes, spoilers, subtext, underlines, strikethrough, and bare links.
@@ -9,15 +9,19 @@ remark-discord parses Discord messages into a [remark](https://github.com/remark
 
 ## Install
 
-Version 1.1.0 is available [on GitHub](https://github.com/yannickgloster/remark-discord/releases/tag/v1.1.0).
+Version 1.1.1 is available [on GitHub](https://github.com/yannickgloster/remark-discord/releases/tag/v1.1.1).
 
 ```sh
-npm install https://github.com/yannickgloster/remark-discord/releases/download/v1.1.0/remark-discord-1.1.0.tgz unified remark-parse
+npm install https://github.com/yannickgloster/remark-discord/releases/download/v1.1.1/remark-discord-1.1.1.tgz unified
 ```
 
 ## Usage
 
-### Parse a message
+### Parse a message with remark
+
+```sh
+npm install remark-parse
+```
 
 Use `parse()` to inspect mentions and other Discord markup without fetching any data.
 
@@ -33,12 +37,40 @@ const mention = tree.children[0].children[1];
 console.log(mention.kind, mention.id); // user 42
 ```
 
+### Render existing HTML with rehype
+
+Use `rehypeDiscord` directly in an HTML pipeline. Escape the angle brackets in HTML source so the HTML parser reads Discord tokens as text.
+
+```sh
+npm install rehype-parse rehype-stringify
+```
+
+```js
+import { unified } from "unified";
+import rehypeParse from "rehype-parse";
+import rehypeStringify from "rehype-stringify";
+import { rehypeDiscord } from "remark-discord";
+
+const html = unified()
+  .use(rehypeParse, { fragment: true })
+  .use(rehypeDiscord, {
+    resolver: { user: ({ id }) => id === "42" ? "@Alex" : null },
+  })
+  .use(rehypeStringify);
+
+const result = await html.process("<p>Ask &lt;@42&gt; about ||the score||</p>");
+console.log(String(result));
+// <p>Ask <span class="discord-user">@Alex</span> about <span class="discord-spoiler">[spoiler]</span></p>
+```
+
+The plugin leaves links, code blocks, and ordinary Markdown text alone. Use `remarkDiscord` for raw Discord messages.
+
 ### Render messages with discord.js
 
 Pass a [discord.js](https://discord.js.org/docs/packages/discord.js/main/Message:Class) message to `renderMessage` to turn mentions into readable HTML. For example, if Alex goes by Ace on the server, `<@42>` renders as `@Ace`. If the member is missing from the cache, the resolver uses the username from the message.
 
 ```sh
-npm install discord.js@14 remark-rehype rehype-stringify
+npm install discord.js@14 remark-parse remark-rehype rehype-stringify
 ```
 
 ```js

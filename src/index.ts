@@ -95,3 +95,4 @@ export function remarkDiscord(this: Processor, options: DiscordOptions = {}) {
 
 export default remarkDiscord;
 export { rehypeGitLinks } from "./git-links.js";
+export { rehypeDiscord, type RehypeDiscordOptions } from "./rehype.js";

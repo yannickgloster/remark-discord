@@ -70,89 +70,93 @@ function webUrl(value: string | undefined) {
   }
 }
 
+export function renderDiscord(
+  node: DiscordNode,
+  options: DiscordRenderOptions,
+  contents: () => ElementContent[],
+): Element {
+  function element(
+    tagName: string,
+    kind: string,
+    children: ElementContent[],
+    properties: Properties = {},
+  ): Element {
+    return {
+      type: "element",
+      tagName,
+      properties: { className: ["discord-" + kind], ...properties },
+      children,
+    };
+  }
+  switch (node.type) {
+    case "discordMention": {
+      const kind = node.kind === "rolePlaceholder" ? "role" : node.kind;
+      const style =
+        node.color && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(node.color)
+          ? { style: "--role-color: " + node.color + ";" }
+          : {};
+      return element(
+        "span",
+        kind,
+        [text(node.displayName ?? (node.id ? "unknown-" + kind : node.token))],
+        style,
+      );
+    }
+    case "discordCommand":
+      return element("span", "command", [text(node.token)], {
+        dataCommandId: node.id,
+      });
+    case "discordTimestamp":
+      return element(
+        "time",
+        "timestamp",
+        [text(node.dateString ?? formatDiscordTimestamp(node, options))],
+        { dateTime: node.date.toISOString() },
+      );
+    case "discordEmoji":
+    case "discordUnicodeEmoji": {
+      const url = webUrl(node.url);
+      const label =
+        node.type === "discordEmoji" ? ":" + node.name + ":" : node.name;
+      return url
+        ? element("img", "emoji", [], { src: url, alt: label })
+        : element("span", "emoji", [text(label)]);
+    }
+    case "discordGuildNavigation": {
+      const names = {
+        guide: "Server Guide",
+        browse: "Browse Channels",
+        customize: "Channels & Roles",
+        "linked-roles": "Linked Roles",
+      };
+      return element("span", "navigation", [text(names[node.navigation])], {
+        dataGuildId: node.id,
+        dataNavigation: node.navigation,
+        dataRoleId: node.roleId,
+      });
+    }
+    case "discordSubtext":
+      return element("small", "subtext", contents());
+    case "discordSpoiler":
+    case "discordSpoilerBlock": {
+      const mode = options.spoilers ?? "redact";
+      return element(
+        node.type === "discordSpoiler" ? "span" : "div",
+        "spoiler",
+        mode === "redact" ? [text("[spoiler]")] : contents(),
+        { hidden: mode === "hidden" },
+      );
+    }
+  }
+}
+
 export function createDiscordHandlers(
   options: DiscordRenderOptions = {},
 ): Handlers {
   function render(state: State, node: DiscordNode): Element {
-    function element(
-      tagName: string,
-      kind: string,
-      children: ElementContent[],
-      properties: Properties = {},
-    ): Element {
-      const result: Element = {
-        type: "element",
-        tagName,
-        properties: { className: ["discord-" + kind], ...properties },
-        children,
-      };
-      state.patch(node, result);
-      return result;
-    }
-    switch (node.type) {
-      case "discordMention": {
-        const kind = node.kind === "rolePlaceholder" ? "role" : node.kind;
-        const style =
-          node.color && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(node.color)
-            ? { style: "--role-color: " + node.color + ";" }
-            : {};
-        return element(
-          "span",
-          kind,
-          [
-            text(
-              node.displayName ?? (node.id ? "unknown-" + kind : node.token),
-            ),
-          ],
-          style,
-        );
-      }
-      case "discordCommand":
-        return element("span", "command", [text(node.token)], {
-          dataCommandId: node.id,
-        });
-      case "discordTimestamp":
-        return element(
-          "time",
-          "timestamp",
-          [text(node.dateString ?? formatDiscordTimestamp(node, options))],
-          { dateTime: node.date.toISOString() },
-        );
-      case "discordEmoji":
-      case "discordUnicodeEmoji": {
-        const url = webUrl(node.url);
-        const label =
-          node.type === "discordEmoji" ? ":" + node.name + ":" : node.name;
-        return url
-          ? element("img", "emoji", [], { src: url, alt: label })
-          : element("span", "emoji", [text(label)]);
-      }
-      case "discordGuildNavigation": {
-        const names = {
-          guide: "Server Guide",
-          browse: "Browse Channels",
-          customize: "Channels & Roles",
-          "linked-roles": "Linked Roles",
-        };
-        return element("span", "navigation", [text(names[node.navigation])], {
-          dataGuildId: node.id,
-          dataNavigation: node.navigation,
-          dataRoleId: node.roleId,
-        });
-      }
-      case "discordSubtext":
-        return element("small", "subtext", state.all(node));
-      case "discordSpoiler":
-      case "discordSpoilerBlock": {
-        const mode = options.spoilers ?? "redact";
-        return element(
-          node.type === "discordSpoiler" ? "span" : "div",
-          "spoiler",
-          mode === "redact" ? [text("[spoiler]")] : state.all(node),
-          { hidden: mode === "hidden" },
-        );
-      }
-    }
+    const element = renderDiscord(node, options, () => state.all(node));
+    state.patch(node, element);
+    return element;
   }
   return {
     link(state, node) {
