@@ -4,6 +4,8 @@ This guide covers 1.1.0. Install the [parser dependencies](./README.md) and use 
 
 ## Render HTML
 
+For a bot that already receives Discord messages, see [Render messages with discord.js](./README.md#render-messages-with-discordjs). The example below uses a local map so you can try it without a bot.
+
 ```sh
 npm install remark-rehype rehype-stringify
 ```
@@ -87,7 +89,7 @@ Single-line quotes start with `> `. Consecutive quoted lines stay together. `>>>
 
 Spoiler markers pair within the same inline parent or across sibling paragraphs. Markers in different list items or crossing unrelated formatting boundaries may stay literal. The parser uses CommonMark for other constructs, so edge cases can differ from Discord clients.
 
-## Options and migration from 1.0
+## Parser options
 
 Pass these options to `.use(remarkDiscord, options)`.
 
@@ -100,7 +102,7 @@ Pass these options to `.use(remarkDiscord, options)`.
 | `unicodeEmoji` | `true` | Split Unicode emoji into individual nodes |
 | `resolver` | Omitted | Resolve display values asynchronously |
 
-Version 1.1 keeps the existing token fields. Set the four boolean options to `false` to disable the new inline rules. Other plugins may enable similar features independently. A single hash now produces an h1. Setext headings and hash levels four through six are treated as message text. If your page reserves h1, adjust heading depths in a separate transform. Custom spoiler renderers should handle both spoiler node types.
+Other remark plugins can enable similar features independently. Setext headings and hash levels four through six are treated as message text. If your page reserves h1, adjust heading depths in a separate transform. Custom spoiler renderers should handle both spoiler node types.
 
 ## Optional Git links
 

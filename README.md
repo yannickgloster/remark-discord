@@ -7,13 +7,19 @@ remark-discord parses Discord messages into a [remark](https://github.com/remark
 - Resolve names, role colors, and emoji images with your own data.
 - Render HTML with optional rehype handlers that redact spoilers by default.
 
-## Usage
+## Install
 
-Install [1.1.0 from GitHub](https://github.com/yannickgloster/remark-discord/releases/tag/v1.1.0). The [npm package](https://www.npmjs.com/package/remark-discord) uses the [1.0 API](https://github.com/yannickgloster/remark-discord/tree/v1.0.0).
+Version 1.1.0 is available [on GitHub](https://github.com/yannickgloster/remark-discord/releases/tag/v1.1.0).
 
 ```sh
 npm install https://github.com/yannickgloster/remark-discord/releases/download/v1.1.0/remark-discord-1.1.0.tgz unified remark-parse
 ```
+
+## Usage
+
+### Parse a message
+
+Use `parse()` to inspect mentions and other Discord markup without fetching any data.
 
 ```js
 import { unified } from "unified";
@@ -27,4 +33,63 @@ const mention = tree.children[0].children[1];
 console.log(mention.kind, mention.id); // user 42
 ```
 
-See the [usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) for HTML rendering, resolvers, parser options, and migration from 1.0.
+### Render messages with discord.js
+
+Pass a [discord.js](https://discord.js.org/docs/packages/discord.js/main/Message:Class) message to `renderMessage` to turn mentions into readable HTML. For example, if Alex goes by Ace on the server, `<@42>` renders as `@Ace`. If the member is missing from the cache, the resolver uses the username from the message.
+
+```sh
+npm install discord.js@14 remark-rehype rehype-stringify
+```
+
+```js
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import rehypeStringify from "rehype-stringify";
+import remarkDiscord, { discordRemarkRehypeHandlers } from "remark-discord";
+
+/** @param {import("discord.js").Message} message */
+export async function renderMessage(message) {
+  const { guild, mentions } = message;
+  const renderer = unified()
+    .use(remarkParse)
+    .use(remarkDiscord, {
+      resolver: {
+        user({ id }) {
+          const name = mentions.members?.get(id)?.displayName
+            ?? mentions.users.get(id)?.username;
+          return name && `@${name}`;
+        },
+        role({ id }) {
+          const role = mentions.roles.get(id);
+          if (!role) return null;
+          return {
+            name: `@${role.name}`,
+            color: role.colors.primaryColor ? role.hexColor : undefined,
+          };
+        },
+        channel({ id }) {
+          const name = guild?.channels.cache.get(id)?.name;
+          return name && `#${name}`;
+        },
+        emoji: ({ id }) => guild?.emojis.cache.get(id)?.imageURL(),
+      },
+    })
+    .use(remarkRehype, { handlers: discordRemarkRehypeHandlers })
+    .use(rehypeStringify);
+
+  return String(await renderer.process(message.content));
+}
+```
+
+In your bot’s `messageCreate` handler, call `const html = await renderMessage(message)`. Use the original `message.content` so the parser can read the IDs. The example uses cached data and makes no extra Discord API requests.
+
+With Ace and #general in the cache, `Ask <@42> in <#7> about ||the score||` renders as follows.
+
+```html
+<p>Ask <span class="discord-user">@Ace</span> in <span class="discord-channel">#general</span> about <span class="discord-spoiler">[spoiler]</span></p>
+```
+
+The handlers redact spoilers by default. To show role colors, add `.discord-role { color: var(--role-color, inherit); }` to your CSS.
+
+See the [usage guide](./USAGE.md) for async lookups, fallback labels, timestamp formatting, spoiler options, and syntax tree types.
