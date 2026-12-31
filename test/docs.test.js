@@ -7,6 +7,8 @@ test("npm and the README use the same package description", () => {
   const pkg = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
   );
-  const [, introduction] = readme.trim().split(/\r?\n\r?\n/);
+  const introduction = readme
+    .split(/\r?\n/)
+    .find((line) => line && !line.startsWith("#") && !line.startsWith("[!["));
   assert.equal(introduction, pkg.description);
 });

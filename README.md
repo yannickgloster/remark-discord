@@ -1,10 +1,21 @@
 # remark-discord
 
-Parse Discord-flavored Markdown with remark and render it with rehype, including mentions, emoji, timestamps, slash commands, and spoilers.
+[![npm version](https://img.shields.io/npm/v/remark-discord)](https://www.npmjs.com/package/remark-discord)
+[![Total npm downloads](https://img.shields.io/npm/dt/remark-discord)](https://www.npmjs.com/package/remark-discord)
+
+Parse Discord-flavored Markdown with remark. Render mentions, emoji, timestamps, slash commands, and spoilers in HTML with rehype.
+
+## Install with npm
+
+```sh
+npm install remark-discord unified remark-parse
+```
+
+If you already have HTML, [use rehype](#render-existing-html-with-rehype). Both plugins work offline. Use [discord.js](#render-messages-with-discordjs) to look up names in your bot's cache.
 
 ## Supported syntax
 
-`remarkDiscord` parses all the formatting categories in [Discord’s Markdown guide](https://support.discord.com/hc/en-us/articles/210298617) and [message formatting reference](https://docs.discord.com/developers/reference#message-formatting).
+`remarkDiscord` covers all the formatting categories in [Discord's Markdown guide](https://support.discord.com/hc/en-us/articles/210298617) and [message formatting reference](https://docs.discord.com/developers/reference#message-formatting).
 
 | Feature | Discord syntax |
 | --- | --- |
@@ -13,35 +24,21 @@ Parse Discord-flavored Markdown with remark and render it with rehype, including
 | Inline and multi-paragraph spoilers | `\|\|the final score\|\|` |
 | Headings and subtext | `# Title`, `## Section`, `### Topic`, `-# Note` |
 | Bulleted, numbered, and nested lists | `- Item`, `* Item`, `1. Item` and indented items |
-| Quotes and line breaks | `> One line`, `>>> Rest of the message` and newlines |
-| Inline code and fenced code blocks | `` `code` `` and triple backticks with an optional language |
+| Quotes and line breaks | `> One line`, `>>> Rest of the message` and ordinary newlines |
+| Inline code and fenced code blocks | `` `code` `` or triple backticks with an optional language |
 | Masked links and automatic links | `[Rules](https://example.org)`, `https://example.org` |
 | User, role, channel, and game profile mentions | `<@42>`, `<@!42>`, `<@&7>`, `<#9>`, `<@$3>` |
 | Broadcast mentions and placeholders | `@everyone`, `@here`, `@member`, `@role` |
 | Unicode, custom, and animated emoji | 👩🏽‍💻, `<:wave:42>`, `<a:party:42>` |
-| Timestamps, including all nine styles | `<t:1700000000>`, `<t:1700000000:R>` with `t`, `T`, `d`, `D`, `f`, `F`, `s`, `S`, or `R` |
+| Timestamps | `<t:1700000000>` or `<t:1700000000:R>`. Use `t`, `T`, `d`, `D`, `f`, `F`, `s`, `S`, or `R` |
 | Slash commands, groups, and subcommands | `</help:42>`, `</team join:42>`, `</team roster add:42>` |
 | Server navigation and linked roles | `<42:guide>`, `<42:browse>`, `<42:customize>`, `<42:linked-roles>`, `<42:linked-roles:7>` |
-
-Use [remark](#parse-a-message-with-remark) for raw messages or [rehype](#render-existing-html-with-rehype) for inline Discord syntax in existing HTML. Both run locally without a bot token. To display usernames, role colors, and custom emoji, [connect discord.js](#render-messages-with-discordjs) or supply your own lookups.
-
-## Install
-
-```sh
-npm install remark-discord unified
-```
-
-You can also download the [latest GitHub release](https://github.com/yannickgloster/remark-discord/releases/latest).
 
 ## Usage
 
 ### Parse a message with remark
 
-```sh
-npm install remark-parse
-```
-
-Use `parse()` to inspect mentions and other Discord markup without fetching any data.
+A mention stores the user's ID as a string. You can read it without calling Discord.
 
 ```js
 import { unified } from "unified";
@@ -57,10 +54,10 @@ console.log(mention.kind, mention.id); // user 42
 
 ### Render existing HTML with rehype
 
-Use `rehypeDiscord` directly in an HTML pipeline. Escape the angle brackets in HTML source so the HTML parser reads Discord tokens as text.
+In HTML, write `&lt;@42&gt;` so the parser treats the mention as text. `rehypeDiscord` leaves links, code blocks, and ordinary Markdown alone.
 
 ```sh
-npm install rehype-parse rehype-stringify
+npm install remark-discord unified rehype-parse rehype-stringify
 ```
 
 ```js
@@ -81,14 +78,14 @@ console.log(String(result));
 // <p>Ask <span class="discord-user">@Alex</span> about <span class="discord-spoiler">[spoiler]</span></p>
 ```
 
-The plugin leaves links, code blocks, and ordinary Markdown text alone. Use `remarkDiscord` for raw Discord messages.
-
 ### Render messages with discord.js
 
-Pass a [discord.js](https://discord.js.org/docs/packages/discord.js/main/Message:Class) message to `renderMessage` to turn mentions into readable HTML. For example, if Alex goes by Ace on the server, `<@42>` renders as `@Ace`. If the member is missing from the cache, the resolver uses the username from the message.
+Call `await renderMessage(message)` in your bot's `messageCreate` handler. The function reads `message.content` and looks up names, role colors, and emoji in the [discord.js cache](https://discord.js.org/docs/packages/discord.js/main/MessageMentions:Class). It makes no extra API calls.
+
+For example, if Alex goes by Ace on the server, `<@42>` becomes `@Ace`. If the member isn't cached, the example falls back to the username.
 
 ```sh
-npm install discord.js@14 remark-parse remark-rehype rehype-stringify
+npm install remark-discord unified remark-parse remark-rehype rehype-stringify discord.js@14
 ```
 
 ```js
@@ -132,14 +129,12 @@ export async function renderMessage(message) {
 }
 ```
 
-In your bot’s `messageCreate` handler, call `const html = await renderMessage(message)`. Use the original `message.content` so the parser can read the IDs. The example uses cached data and makes no extra Discord API requests.
-
-With Ace and #general in the cache, `Ask <@42> in <#7> about ||the score||` renders as follows.
+Here's the HTML for `Ask <@42> in <#7> about ||the score||` when channel 7 is `#general`.
 
 ```html
 <p>Ask <span class="discord-user">@Ace</span> in <span class="discord-channel">#general</span> about <span class="discord-spoiler">[spoiler]</span></p>
 ```
 
-The handlers redact spoilers by default. To show role colors, add `.discord-role { color: var(--role-color, inherit); }` to your CSS.
+The handlers replace the score with `[spoiler]`. You can [change how spoilers render](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md#spoilers) or show role colors with `.discord-role { color: var(--role-color, inherit); }`.
 
-See the [usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) for async lookups, fallback labels, timestamp formatting, spoiler options, and syntax tree types.
+[Usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) · [Releases](https://github.com/yannickgloster/remark-discord/releases)
