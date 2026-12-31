@@ -9,6 +9,8 @@
 
 ## Usage
 
+Install from npm or [download the latest release](https://github.com/yannickgloster/remark-discord/releases/latest).
+
 ```sh
 npm install remark-discord unified remark-parse
 ```
