@@ -1,6 +1,6 @@
 {
   "name": "remark-discord",
-  "version": "2.0.0",
+  "version": "1.1.0",
   "description": "Parse Discord Markdown with remark. Resolve mentions, format timestamps and render messages with optional rehype handlers.",
   "keywords": [
     "remark",

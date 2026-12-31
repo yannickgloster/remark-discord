@@ -1,6 +1,6 @@
 # remark-discord
 
-[remark-discord](https://www.npmjs.com/package/remark-discord) parses Discord messages into a [remark](https://github.com/remarkjs/remark) syntax tree. It runs locally without a bot token or a connection to Discord.
+remark-discord parses Discord messages into a [remark](https://github.com/remarkjs/remark) syntax tree. It runs locally without a bot token or a connection to Discord.
 
 - Read IDs, command paths, emoji names, and timestamp styles directly from typed nodes.
 - Parse multiline quotes, spoilers, subtext, underlines, strikethrough, and bare links.
@@ -9,10 +9,10 @@
 
 ## Usage
 
-This branch contains the v2 preview. For the published v1 API, see the [v1 guide](https://github.com/yannickgloster/remark-discord/tree/v1.0.0).
+Install [1.1.0 from GitHub](https://github.com/yannickgloster/remark-discord/releases/tag/v1.1.0). The [npm package](https://www.npmjs.com/package/remark-discord) uses the [1.0 API](https://github.com/yannickgloster/remark-discord/tree/v1.0.0).
 
 ```sh
-npm install github:yannickgloster/remark-discord#main unified remark-parse
+npm install https://github.com/yannickgloster/remark-discord/releases/download/v1.1.0/remark-discord-1.1.0.tgz unified remark-parse
 ```
 
 ```js
@@ -27,4 +27,4 @@ const mention = tree.children[0].children[1];
 console.log(mention.kind, mention.id); // user 42
 ```
 
-See the [usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) for HTML rendering, resolvers, parser options, and migration from v1.
+See the [usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) for HTML rendering, resolvers, parser options, and migration from 1.0.
