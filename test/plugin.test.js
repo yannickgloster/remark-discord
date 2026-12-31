@@ -217,3 +217,64 @@ test("supports normal and extended link modes and independent syntax options", (
   assert.equal(String(normal.processSync(source)), "<p>" + source + "</p>");
   assert.match(render(source), /<a href="https:\/\/example.org">read<\/a>/);
 });
+
+test("allows a trailing space inside bold before a bare URL", () => {
+  assert.equal(render("**x **"), "<p><strong>x </strong></p>");
+  assert.equal(
+    render("**👉 Register and more info: **https://example.org/alumni"),
+    '<p><strong><span title="👉">👉</span> Register and more info: </strong><a href="https://example.org/alumni">https://example.org/alumni</a></p>',
+  );
+  assert.equal(render("*x ** y*"), "<p><em>x ** y</em></p>");
+  assert.equal(render("*x * and __y __"), "<p>*x * and __y __</p>");
+});
+
+test("allows spaces inside Discord bold without changing adjacent formatting", () => {
+  assert.equal(
+    render("The ** Spring Season** begins **next week**"),
+    "<p>The <strong> Spring Season</strong> begins <strong>next week</strong></p>",
+  );
+  assert.equal(
+    render("Prizes for** 1st and 2nd place only**"),
+    "<p>Prizes for<strong> 1st and 2nd place only</strong></p>",
+  );
+  assert.equal(
+    render("**See *details* **today"),
+    "<p><strong>See <em>details</em> </strong>today</p>",
+  );
+  assert.equal(
+    render("🎯 ** What’s Live This Week**"),
+    '<p><span title="🎯">🎯</span> <strong> What’s Live This Week</strong></p>',
+  );
+  assert.equal(
+    render("\\*\\* literal** and `** code**`"),
+    "<p>** literal** and <code>** code**</code></p>",
+  );
+});
+
+test("ends a list before unindented announcement text", () => {
+  assert.equal(
+    render(
+      "- Prize pool\n-** Min value of €2.4K** via cash and product\n- More",
+    ),
+    "<ul>\n<li>Prize pool</li>\n</ul>\n<p>-<strong> Min value of €2.4K</strong> via cash and product</p>\n<ul>\n<li>More</li>\n</ul>",
+  );
+  assert.equal(
+    render("- Winner\n  continued\n[Standings](https://example.org)"),
+    '<ul>\n<li>Winner<br>\ncontinued</li>\n</ul>\n<p><a href="https://example.org">Standings</a></p>',
+  );
+});
+
+test("preserves ordinary bold pairs before matching spaced markers", () => {
+  assert.equal(
+    render("2 ** 3 **more**"),
+    "<p>2 ** 3 <strong>more</strong></p>",
+  );
+  assert.equal(
+    render("2 ** 3 ||secret **more**||"),
+    '<p>2 ** 3 <span title="spoiler">secret <strong>more</strong></span></p>',
+  );
+  assert.equal(
+    render("**first ** and **second **"),
+    "<p><strong>first </strong> and <strong>second </strong></p>",
+  );
+});

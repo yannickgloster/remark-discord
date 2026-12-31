@@ -1,8 +1,9 @@
 import {
   asciiAlphanumeric,
   markdownLineEnding,
+  markdownSpace,
 } from "micromark-util-character";
-import { headingAtx } from "micromark-core-commonmark";
+import { attention, headingAtx } from "micromark-core-commonmark";
 import { parseAngle, type DiscordAtom } from "./nodes.js";
 import { codes } from "micromark-util-symbol";
 import type { Construct, Extension, State, Token } from "micromark-util-types";
@@ -10,6 +11,7 @@ import type { Construct, Extension, State, Token } from "micromark-util-types";
 declare module "micromark-util-types" {
   interface Token {
     discordAtom?: DiscordAtom;
+    discordSpacedBold?: boolean;
   }
   interface TokenTypeMap {
     discordAtom: "discordAtom";
@@ -110,6 +112,59 @@ const subtext: Construct = {
         };
       };
     };
+  },
+};
+
+// Resolve normal emphasis first. Only unmatched ** can participate in
+// Discord's more permissive whitespace rules.
+const asterisk: Construct = {
+  ...attention,
+  tokenize(effects, ok, nok) {
+    const before = this.previous;
+    const finish: State = (code) => {
+      const token = this.events.at(-1)?.[1];
+      if (
+        (markdownSpace(before) || markdownSpace(code)) &&
+        token?.type === "attentionSequence" &&
+        this.sliceSerialize(token) === "**"
+      )
+        token.discordSpacedBold = true;
+      return ok(code);
+    };
+    return attention.tokenize.call(this, effects, finish, nok);
+  },
+  resolveAll(events, context) {
+    events = attention.resolveAll!(events, context);
+    let opener: Token | undefined;
+    let depth = 0;
+    let paired = false;
+    for (const [kind, token] of events) {
+      if (kind === "exit") {
+        depth--;
+        continue;
+      }
+      // Nested spans resolve their own delimiters. Never separate spoiler
+      // fences by wrapping just one of them in a new strong node.
+      if (depth++ !== 0) continue;
+      if (token.type === "discordFence") opener = undefined;
+      if (
+        token.type !== "data" ||
+        token._open === undefined ||
+        context.sliceSerialize(token) !== "**"
+      )
+        continue;
+
+      if (opener && (opener.discordSpacedBold || token.discordSpacedBold)) {
+        opener.type = token.type = "attentionSequence";
+        opener._open = token._close = true;
+        opener._close = token._open = false;
+        paired = true;
+        opener = undefined;
+      } else if (token._open || token.discordSpacedBold) {
+        opener = token;
+      }
+    }
+    return paired ? attention.resolveAll!(events, context) : events;
   },
 };
 
@@ -232,12 +287,11 @@ const lineQuote: Construct = {
   },
 };
 
-// An unindented closing fence after a list belongs to the surrounding
-// paragraph sequence, not to the last item's lazy continuation.
-const interruptFence: Construct = {
-  tokenize(effects, ok, nok) {
-    if (!this.interrupt || !this.parser.lazy[this.now().line]) return nok;
-    return effects.check(spoiler, ok, nok);
+// Discord list continuations must be indented. Interrupt CommonMark's
+// lazy paragraph continuation before the next unindented line.
+const interruptList: Construct = {
+  tokenize(_effects, ok, nok) {
+    return this.interrupt && this.parser.lazy[this.now().line] ? ok : nok;
   },
 };
 
@@ -273,17 +327,19 @@ export function discordSyntax(normal: boolean): Extension {
     },
     document: { [codes.greaterThan]: restQuote },
     flow: {
-      [codes.verticalBar]: interruptFence,
+      null: interruptList,
       [codes.dash]: subtext,
       [codes.greaterThan]: lineQuote,
       [codes.numberSign]: heading,
     },
     text: {
+      [codes.asterisk]: asterisk,
       [codes.lessThan]: angle,
       [codes.atSign]: mention,
       [codes.verticalBar]: spoiler,
       [0xaf]: literal("¯\\_(ツ)_/¯", "discordShrug"),
     },
+    insideSpan: { null: [asterisk] },
     attentionMarkers: { null: [codes.verticalBar] },
   };
 }

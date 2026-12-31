@@ -207,3 +207,17 @@ test("renders subtext, navigation, command paths, and fallback labels", () => {
   ])
     assert.ok(result.includes(value), value);
 });
+
+test("spaced bold markers cannot pull text out of spoilers", () => {
+  const processor = html({}, discordRemarkRehypeHandlers);
+  for (const source of [
+    "2 ** 3 ||secret **more**||",
+    "2 ** 3 ||secret **more||",
+    "||secret ** more|| 2 ** 3",
+    "2 ** 3 ||secret **more\n\nend||",
+  ]) {
+    const result = String(processor.processSync(source));
+    assert.match(result, /\[spoiler\]/);
+    assert.doesNotMatch(result, /secret|more/);
+  }
+});
