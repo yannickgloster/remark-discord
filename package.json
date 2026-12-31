@@ -22,8 +22,10 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && tsc --strict --noEmit --target ES2022 --module NodeNext type-tests/consumer.ts && node --test",
-    "prepack": "npm test"
+    "test": "npm run build && npm run check",
+    "prepare": "npm run build",
+    "check": "tsc --strict --noEmit --target ES2022 --module NodeNext type-tests/consumer.ts && node --test",
+    "prepublishOnly": "npm test"
   },
   "dependencies": {
     "@types/hast": "^3.0.5",
