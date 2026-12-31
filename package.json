@@ -1,6 +1,6 @@
 {
   "name": "remark-discord",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Parse Discord-flavored Markdown with remark. Render mentions, emoji, timestamps, slash commands, and spoilers in HTML with rehype.",
   "keywords": [
     "remark",
@@ -26,7 +26,7 @@
     "build": "tsc",
     "test": "npm run build && npm run check",
     "prepare": "npm run build",
-    "check": "tsc --strict --noEmit --target ES2022 --module NodeNext type-tests/consumer.ts && node --test",
+    "check": "tsc --ignoreConfig --strict --noEmit --target ES2022 --module NodeNext type-tests/consumer.ts && node --test",
     "prepublishOnly": "npm test"
   },
   "dependencies": {
@@ -35,7 +35,7 @@
     "emoji-regex": "^11.0.0",
     "hast-util-phrasing": "^3.0.1",
     "mdast-util-find-and-replace": "^3.0.5",
-    "mdast-util-from-markdown": "^2.0.2",
+    "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm-autolink-literal": "^2.1.2",
     "mdast-util-gfm-strikethrough": "^2.0.1",
     "mdast-util-to-hast": "^13.2.2",
@@ -44,7 +44,7 @@
     "micromark-util-character": "^2.1.1",
     "micromark-util-symbol": "^2.0.1",
     "micromark-util-types": "^2.0.3",
-    "unified": "^11.0.5",
+    "unified": "^11.0.6",
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
@@ -54,7 +54,7 @@
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   },
   "license": "MIT",
   "repository": {
