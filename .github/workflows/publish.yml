@@ -46,11 +46,23 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm test
-      - name: Record the tested package digest
+      - name: Compare the release files with the tested build
         id: pack
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          npm pack --ignore-scripts
-          echo "sha256=$(sha256sum "remark-discord-$VERSION.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          file="remark-discord-$VERSION.tgz"
+          mkdir -p "$RUNNER_TEMP"/{built,released}
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/built"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP/released"
+          cd "$RUNNER_TEMP"
+          # Compression can differ between npm versions. Compare every packaged file.
+          for dir in built released; do
+            tar -xzf "$dir/$file" -C "$dir"
+            test -z "$(find "$dir/package" ! -type f ! -type d -print -quit)"
+          done
+          diff -r built/package released/package
+          echo "sha256=$(sha256sum "released/$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: verify
