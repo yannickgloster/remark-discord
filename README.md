@@ -13,6 +13,12 @@ npm install remark-discord unified remark-parse
 
 If you already have HTML, [use rehype](#render-existing-html-with-rehype). Both plugins work offline. Use [discord.js](#render-messages-with-discordjs) to look up names in your bot's cache.
 
+## Copy for agent
+
+```text
+Install and use remark-discord to render Discord messages as HTML or Markdown in this project. See the [README](https://github.com/yannickgloster/remark-discord/blob/main/README.md) and the [usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md).
+```
+
 ## Supported syntax
 
 `remarkDiscord` covers all the formatting categories in [Discord's Markdown guide](https://support.discord.com/hc/en-us/articles/210298617) and [message formatting reference](https://docs.discord.com/developers/reference#message-formatting).
