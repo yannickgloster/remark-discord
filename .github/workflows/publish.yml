@@ -1,0 +1,86 @@
+name: Publish to npm
+run-name: Publish remark-discord ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable GitHub release version without the v (e.g. 1.1.1)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'yannickgloster/remark-discord' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '19475841' &&
+      github.triggering_actor == 'yannickgloster'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - name: Validate version
+        run: |
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/v${{ inputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Test the tagged source
+        run: |
+          npm ci --ignore-scripts
+          npm test
+      - name: Record the tested package digest
+        id: pack
+        run: |
+          npm pack --ignore-scripts
+          echo "sha256=$(sha256sum "remark-discord-$VERSION.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: verify
+    # Reruns can use the original actor's privileges. Check both identities.
+    if: >-
+      github.actor_id == '19475841' &&
+      github.triggering_actor == 'yannickgloster' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'yannickgloster/remark-discord'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the public release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.verify.outputs.sha256 }}
+        run: |
+          file="remark-discord-$VERSION.tgz"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$file"
+          echo "$EXPECTED  $file" | sha256sum --check
+          tar -xOzf "$file" package/package.json | jq -e --arg v "$VERSION" '
+            .name == "remark-discord" and .version == $v and
+            .repository.url == "git+https://github.com/yannickgloster/remark-discord.git"'
+      - name: Publish with npm trusted publishing
+        run: npm publish "./remark-discord-$VERSION.tgz" --ignore-scripts --access public --provenance
