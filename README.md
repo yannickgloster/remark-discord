@@ -1,19 +1,37 @@
 # remark-discord
 
-Parse Discord Markdown with [remark](https://github.com/remarkjs/remark) or render Discord mentions, emoji, timestamps, and spoilers in existing HTML with [rehype](https://github.com/rehypejs/rehype). Both plugins run locally without a bot token or a connection to Discord.
+Parse Discord-flavored Markdown with remark and render it with rehype, including mentions, emoji, timestamps, slash commands, and spoilers.
 
-- Read IDs, command paths, emoji names, and timestamp styles directly from typed nodes.
-- Parse multiline quotes, spoilers, subtext, underlines, strikethrough, and bare links.
-- Resolve names, role colors, and emoji images with your own data.
-- Render HTML with optional rehype handlers that redact spoilers by default.
+## Supported syntax
+
+`remarkDiscord` parses all the formatting categories in [Discord’s Markdown guide](https://support.discord.com/hc/en-us/articles/210298617) and [message formatting reference](https://docs.discord.com/developers/reference#message-formatting).
+
+| Feature | Discord syntax |
+| --- | --- |
+| Bold, italics, underline, and strikethrough | `**bold**`, `*italic*`, `_italic_`, `__underline__`, `~~deleted~~` |
+| Combined formatting | `***bold italic***`, `__***underlined bold italic***__` |
+| Inline and multi-paragraph spoilers | `\|\|the final score\|\|` |
+| Headings and subtext | `# Title`, `## Section`, `### Topic`, `-# Note` |
+| Bulleted, numbered, and nested lists | `- Item`, `* Item`, `1. Item` and indented items |
+| Quotes and line breaks | `> One line`, `>>> Rest of the message` and newlines |
+| Inline code and fenced code blocks | `` `code` `` and triple backticks with an optional language |
+| Masked links and automatic links | `[Rules](https://example.org)`, `https://example.org` |
+| User, role, channel, and game profile mentions | `<@42>`, `<@!42>`, `<@&7>`, `<#9>`, `<@$3>` |
+| Broadcast mentions and placeholders | `@everyone`, `@here`, `@member`, `@role` |
+| Unicode, custom, and animated emoji | 👩🏽‍💻, `<:wave:42>`, `<a:party:42>` |
+| Timestamps, including all nine styles | `<t:1700000000>`, `<t:1700000000:R>` with `t`, `T`, `d`, `D`, `f`, `F`, `s`, `S`, or `R` |
+| Slash commands, groups, and subcommands | `</help:42>`, `</team join:42>`, `</team roster add:42>` |
+| Server navigation and linked roles | `<42:guide>`, `<42:browse>`, `<42:customize>`, `<42:linked-roles>`, `<42:linked-roles:7>` |
+
+Use [remark](#parse-a-message-with-remark) for raw messages or [rehype](#render-existing-html-with-rehype) for inline Discord syntax in existing HTML. Both run locally without a bot token. To display usernames, role colors, and custom emoji, [connect discord.js](#render-messages-with-discordjs) or supply your own lookups.
 
 ## Install
 
-Version 1.1.1 is available [on GitHub](https://github.com/yannickgloster/remark-discord/releases/tag/v1.1.1).
-
 ```sh
-npm install https://github.com/yannickgloster/remark-discord/releases/download/v1.1.1/remark-discord-1.1.1.tgz unified
+npm install remark-discord unified
 ```
+
+You can also download the [latest GitHub release](https://github.com/yannickgloster/remark-discord/releases/latest).
 
 ## Usage
 
@@ -124,4 +142,4 @@ With Ace and #general in the cache, `Ask <@42> in <#7> about ||the score||` rend
 
 The handlers redact spoilers by default. To show role colors, add `.discord-role { color: var(--role-color, inherit); }` to your CSS.
 
-See the [usage guide](./USAGE.md) for async lookups, fallback labels, timestamp formatting, spoiler options, and syntax tree types.
+See the [usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) for async lookups, fallback labels, timestamp formatting, spoiler options, and syntax tree types.

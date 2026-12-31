@@ -1,7 +1,7 @@
 {
   "name": "remark-discord",
-  "version": "1.1.1",
-  "description": "Parse Discord Markdown with remark or render Discord syntax in existing HTML with rehype.",
+  "version": "1.1.2",
+  "description": "Parse Discord-flavored Markdown with remark and render it with rehype, including mentions, emoji, timestamps, slash commands, and spoilers.",
   "keywords": [
     "remark",
     "remark-plugin",
