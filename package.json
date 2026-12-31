@@ -38,5 +38,13 @@
     "remark-rehype": "^11.1.2",
     "typescript": "^5.9.3"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yannickgloster/remark-discord.git"
+  },
+  "homepage": "https://github.com/yannickgloster/remark-discord#readme",
+  "bugs": {
+    "url": "https://github.com/yannickgloster/remark-discord/issues"
+  }
 }
