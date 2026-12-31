@@ -1,54 +1,41 @@
 import type {} from "remark-parse";
-import type { Parent, PhrasingContent } from "mdast";
 import type { Extension } from "mdast-util-from-markdown";
+import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
+import { gfmStrikethroughFromMarkdown } from "mdast-util-gfm-strikethrough";
+import { gfmAutolinkLiteralFromMarkdown } from "mdast-util-gfm-autolink-literal";
 import type { Processor } from "unified";
 import { discordSyntax } from "./micromark.js";
+import { ping, span } from "./nodes.js";
+import { formatText, groupSpoilers } from "./format.js";
+import { resolveDiscord, type DiscordResolver } from "./resolve.js";
+export type { DiscordResolver } from "./resolve.js";
+export {
+  createDiscordHandlers,
+  discordRemarkRehypeHandlers,
+  formatDiscordTimestamp,
+  type DiscordRenderOptions,
+} from "./render.js";
+export type * from "./nodes.js";
 
-type DiscordType =
-  | "discordMention"
-  | "discordTimestamp"
-  | "discordEmoji"
-  | "discordCommand"
-  | "discordSpoiler"
-  | "discordSubtext";
-
-type DiscordNodes = {
-  [K in DiscordType]: Parent & {
-    type: K;
-    token: string;
-    children: PhrasingContent[];
-  };
-};
-
-export type DiscordNode = DiscordNodes[DiscordType];
-
-declare module "mdast" {
-  interface PhrasingContentMap extends DiscordNodes {}
-  interface RootContentMap extends DiscordNodes {}
-}
-
-// Preserve the token for renderers that consume the generated span.
-function span(type: DiscordNode["type"], token: string): DiscordNode {
-  return { type, token, data: { hName: "span", hProperties: { title: token } }, children: [] };
-}
-
-function atom(value: string) {
-  if (value.startsWith("</")) return span("discordCommand", value.slice(1, value.lastIndexOf(":")));
-  if (value.startsWith("<t:")) return span("discordTimestamp", value);
-  if (/^<a?:/.test(value)) return span("discordEmoji", value);
-  return span("discordMention", value);
+export interface DiscordOptions {
+  resolver?: DiscordResolver;
+  mode?: "normal" | "extended";
+  breaks?: boolean;
+  autolinks?: boolean;
+  strikethrough?: boolean;
+  unicodeEmoji?: boolean;
 }
 
 export const discordFromMarkdown: Extension = {
   enter: {
     discordAtom(token) {
-      const value = this.sliceSerialize(token);
-      const node = atom(value);
-      node.children.push({ type: "text", value: node.token });
-      this.enter(node, token);
+      this.enter(token.discordAtom ?? ping(this.sliceSerialize(token)), token);
     },
-    discordSpoiler(token) {
-      this.enter(span("discordSpoiler", "spoiler"), token);
+    discordFence(token) {
+      this.enter(span("discordSpoiler", "||"), token);
+    },
+    discordShrug(token) {
+      this.enter({ type: "text", value: this.sliceSerialize(token) }, token);
     },
     discordSubtext(token) {
       this.enter({ type: "paragraph", children: [] }, token);
@@ -59,37 +46,52 @@ export const discordFromMarkdown: Extension = {
     discordAtom(token) {
       this.exit(token);
     },
-    discordSpoiler(token) {
+    discordFence(token) {
+      this.exit(token);
+    },
+    discordShrug(token) {
       this.exit(token);
     },
     discordSubtext(token) {
       this.exit(token);
       this.exit(token);
     },
-    // CommonMark already handles nesting and escaping of double underscores.
     strongSequence(token) {
       const node = this.stack.at(-1);
-      if (node?.type === "strong" && this.sliceSerialize(token) === "__") {
+      if (node?.type === "strong" && this.sliceSerialize(token) === "__")
         node.data = { ...node.data, hName: "ins" };
-      }
-    },
-    // Reserve h1 for the page title, including Setext headings.
-    setextHeadingLineSequence() {
-      const node = this.stack.at(-1);
-      if (node?.type === "heading") node.depth = 2;
-    },
-    atxHeading(token) {
-      const node = this.stack.at(-1);
-      if (node?.type === "heading" && node.depth === 1) node.depth = 2;
-      this.exit(token);
     },
   },
+  transforms: [groupSpoilers],
 };
 
-export function remarkDiscord(this: Processor) {
+export function remarkDiscord(this: Processor, options: DiscordOptions = {}) {
   const data = this.data();
-  (data.micromarkExtensions ??= []).push(discordSyntax);
-  (data.fromMarkdownExtensions ??= []).push(discordFromMarkdown);
+  const syntax = (data.micromarkExtensions ??= []);
+  const mdast = (data.fromMarkdownExtensions ??= []);
+  if (options.strikethrough !== false) {
+    syntax.push(gfmStrikethrough({ singleTilde: false }));
+    mdast.push(gfmStrikethroughFromMarkdown());
+  }
+  syntax.push(discordSyntax(options.mode === "normal"));
+  mdast.push(discordFromMarkdown);
+  // Linkify after grouping so adjacent pipes don't become part of the URL.
+  if (options.autolinks !== false)
+    mdast.push({ transforms: gfmAutolinkLiteralFromMarkdown().transforms });
+  mdast.push({
+    transforms: [
+      (tree) =>
+        formatText(
+          tree,
+          options.breaks !== false,
+          options.unicodeEmoji !== false,
+        ),
+    ],
+  });
+  const { resolver } = options;
+  if (resolver)
+    return (tree: import("mdast").Root) => resolveDiscord(tree, resolver);
 }
 
 export default remarkDiscord;
+export { rehypeGitLinks } from "./git-links.js";

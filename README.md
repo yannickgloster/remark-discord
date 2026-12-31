@@ -1,18 +1,18 @@
 # remark-discord
 
-[remark-discord](https://www.npmjs.com/package/remark-discord) is a [remark](https://github.com/remarkjs/remark) plugin for parsing Discord messages. It runs locally without a bot token or a connection to Discord.
+[remark-discord](https://www.npmjs.com/package/remark-discord) parses Discord messages into a [remark](https://github.com/remarkjs/remark) syntax tree. It runs locally without a bot token or a connection to Discord.
 
-- Pick out user, role, and channel mentions, custom emoji, timestamps, and slash commands.
-- Parse spoilers and subtext with Markdown formatting inside them.
-- Treat `__underline__` as underline and `**bold**` as bold.
-- Leave code blocks, inline code, and escaped characters alone.
+- Read IDs, command paths, emoji names, and timestamp styles directly from typed nodes.
+- Parse multiline quotes, spoilers, subtext, underlines, strikethrough, and bare links.
+- Resolve names, role colors, and emoji images with your own data.
+- Render HTML with optional rehype handlers that redact spoilers by default.
 
 ## Usage
 
-Install from npm or [download the latest release](https://github.com/yannickgloster/remark-discord/releases/latest).
+This branch contains the v2 preview. For the published v1 API, see the [v1 guide](https://github.com/yannickgloster/remark-discord/tree/v1.0.0).
 
 ```sh
-npm install remark-discord unified remark-parse
+npm install github:yannickgloster/remark-discord#main unified remark-parse
 ```
 
 ```js
@@ -23,8 +23,8 @@ import remarkDiscord from "remark-discord";
 const parser = unified().use(remarkParse).use(remarkDiscord);
 const tree = parser.parse("Ask <@42> about ||the final score||");
 
-console.log(tree.children[0].children.map(node => node.type));
-// ["text", "discordMention", "text", "discordSpoiler"]
+const mention = tree.children[0].children[1];
+console.log(mention.kind, mention.id); // user 42
 ```
 
-Spoilers are visible by default. See the [syntax and rendering guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) for node types and how to hide spoiler text.
+See the [usage guide](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md) for HTML rendering, resolvers, parser options, and migration from v1.

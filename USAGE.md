@@ -1,30 +1,8 @@
 # Using remark-discord
 
-This ESM package exports the plugin as both the default and `remarkDiscord`.
-TypeScript users can import the `DiscordNode` type. Use the plugin with
-`remark-parse` 11 and `unified` 11 before parsing the input.
-
-## Syntax
-
-Each Discord node has a `type`, a string `token` and inline `children`.
-
-| Input | Node type | Token |
-| --- | --- | --- |
-| `<@42>`, `<@!42>`, `<@&42>`, `<#42>` | `discordMention` | Original text |
-| `@everyone`, `@here`, `@member`, `@role` | `discordMention` | Original text |
-| `<t:1700000000:R>` | `discordTimestamp` | Original text |
-| `<:wave:42>`, `<a:wave:42>` | `discordEmoji` | Original text |
-| `</team roster add:42>` | `discordCommand` | `/team roster add` |
-| `\|\|secret\|\|` | `discordSpoiler` | `spoiler` |
-| `-# note` at the start of a line | `discordSubtext` inside a paragraph | `subtext` |
-
-The parser treats raw HTML as text and changes level-one headings to level two.
-Double underscores produce a strong node with an `ins` HTML tag. Double
-asterisks keep their usual meaning. Code spans and code blocks stay literal.
+This guide covers v2. Install the [parser dependencies](./README.md) and use ESM imports. Both the default export and the named `remarkDiscord` export work with remark-parse 11 and unified 11.
 
 ## Render HTML
-
-Install the HTML plugins alongside the [parser dependencies](./README.md).
 
 ```sh
 npm install remark-rehype rehype-stringify
@@ -33,34 +11,101 @@ npm install remark-rehype rehype-stringify
 ```js
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import remarkDiscord from "remark-discord";
 import remarkRehype from "remark-rehype";
 import rehypeStringify from "rehype-stringify";
+import remarkDiscord, { discordRemarkRehypeHandlers } from "remark-discord";
 
-const parser = unified().use(remarkParse).use(remarkDiscord);
-const html = parser().use(remarkRehype).use(rehypeStringify);
-console.log(String(html.processSync("__Read__ ||the result||")));
-// <p><ins>Read</ins> <span title="spoiler">the result</span></p>
-```
-
-**Spoilers are visible by default.** To omit their contents entirely, pass a
-custom handler to `remark-rehype` when creating the HTML processor.
-
-```js
-const preview = parser()
-  .use(remarkRehype, {
-    handlers: {
-      discordSpoiler() {
-        return { type: "text", value: "[spoiler]" };
-      }
-    }
+const members = new Map([["42", "Alex"]]);
+const processor = unified()
+  .use(remarkParse)
+  .use(remarkDiscord, {
+    resolver: {
+      user: async ({ id }) => members.get(id),
+      role: ({ id }) => id === "7" ? { name: "Captain", color: "#359acd" } : null,
+    },
   })
+  .use(remarkRehype, { handlers: discordRemarkRehypeHandlers })
   .use(rehypeStringify);
 
-console.log(String(preview.processSync("Final score: ||3–2||")));
-// <p>Final score: [spoiler]</p>
+console.log(String(await processor.process("<@42> won ||3–2||")));
+// <p><span class="discord-user">Alex</span> won <span class="discord-spoiler">[spoiler]</span></p>
 ```
 
-By default, Discord nodes render as spans with the token in the title attribute.
-Use handlers to resolve mentions, format timestamps, or display custom emoji.
-Apply your own sanitization and URL policy before displaying untrusted HTML.
+**Spoiler visibility depends on the renderer.** The supplied handlers replace recognized spoilers with `[spoiler]`. Without them, remark-rehype renders the text inside ordinary spans or divs. The original tree always contains the contents. Unpaired delimiters stay literal.
+
+To change the defaults, use the result of `createDiscordHandlers` in place of `discordRemarkRehypeHandlers`.
+
+```js
+import { createDiscordHandlers } from "remark-discord";
+
+const handlers = createDiscordHandlers({
+  locale: "en-GB",
+  timeZone: "Europe/Dublin",
+  spoilers: "hidden",
+});
+```
+
+- `redact` omits the contents from HTML. `hidden` includes them with the HTML hidden attribute for your own reveal control. `visible` shows the contents.
+- The handlers format all nine timestamp styles with Intl. Pass a fixed `now` Date for repeatable relative times. Relative months and years use 30 and 365 days. To format a node yourself, call `formatDiscordTimestamp(node, options)`.
+- The handlers allow HTTP and HTTPS images and links, plus mailto links. Raw HTML parses as text. Apply your own sanitization and remote image policy for untrusted messages.
+- Override individual handlers by spreading the handler object and replacing the key for a node type.
+
+## Resolve display values
+
+All resolver methods are optional. Each receives the parsed node and may return a value or a promise. Return `null` or `undefined` for the fallback. Rejected lookups reject processing.
+
+| Method | Return value | Handler fallback |
+| --- | --- | --- |
+| `user`, `channel`, `game` | Display string | `unknown-user`, `unknown-channel`, `unknown-game` |
+| `role` | String or `{ name, color? }` | `unknown-role` |
+| `emoji` | Absolute image URL | `:name:` |
+| `unicodeEmoji` | Absolute image URL | Original characters |
+| `timestamp` | Formatted string | Localized time |
+
+The parser performs no lookups in `parse()`. With a resolver, use `await processor.run(processor.parse(message))` for the resolved tree before adding HTML plugins, or `await processor.process(message)` with a compiler. Repeated lookups share one promise per message, keyed by mention kind and ID or by emoji or timestamp token. Without a resolver, synchronous processing works.
+
+The handlers add classes such as `discord-user`, `discord-channel`, `discord-role`, `discord-emoji`, `discord-timestamp`, and `discord-spoiler`. Role colors accept three or six hex digits after `#` and set the CSS property `--role-color`. Guild navigation labels carry `data-guild-id`, `data-navigation`, and an optional `data-role-id` for your app to handle.
+
+## Syntax tree
+
+Import the types `DiscordNode`, `DiscordAtom`, `DiscordOptions`, `DiscordResolver`, and `DiscordRenderOptions` from `remark-discord`. IDs are strings. Each Discord node has `type`, `token`, and `children`.
+
+| Input | Node | Fields |
+| --- | --- | --- |
+| `<@42>`, `<@!42>`, `<@&7>`, `<#1>`, `<@$9>` | `discordMention` | `kind` (user, role, channel, game), `id` |
+| `@everyone`, `@here`, `@member`, `@role` | `discordMention` | `kind` (everyone, here, member, rolePlaceholder) |
+| `<:wave:42>`, `<a:wave:42>` | `discordEmoji` | `name`, `id`, `animated` |
+| 👩🏽‍💻 | `discordUnicodeEmoji` | `name` holds the complete sequence |
+| `<t:-1:R>` | `discordTimestamp` | `timestamp` in seconds, `date`, `format` (t, T, d, D, f, F, s, S, R). Defaults to f |
+| `</team roster add:42>` | `discordCommand` | `id`, `name`, `fullName`, optional `subcommandGroup` and `subcommand`. The token is `/team roster add` |
+| `<42:guide>`, `<42:linked-roles:7>` | `discordGuildNavigation` | Guild `id`, `navigation` (guide, browse, customize, linked-roles), optional `roleId` |
+| `\|\|secret\|\|` | `discordSpoiler` | Inline children |
+| Paired fences in separate paragraphs | `discordSpoilerBlock` | Block children |
+| `-# note` | `discordSubtext` | Inline children inside a paragraph |
+
+Single-line quotes start with `> `. Consecutive quoted lines stay together. `>>> ` quotes the rest of the message. Use one to three hashes followed by a space for headings. Underlines use strong nodes with `data.hName` set to `ins`. Code spans and fenced code keep their contents literal.
+
+Spoiler markers pair within the same inline parent or across sibling paragraphs. Markers in different list items or crossing unrelated formatting boundaries may stay literal. The parser uses CommonMark for other constructs, so edge cases can differ from Discord clients.
+
+## Options and migration from v1
+
+Pass these options to `.use(remarkDiscord, options)`.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `mode` | `"extended"` | Enables masked links. `"normal"` leaves the label syntax literal. Bare URLs can still become links. |
+| `autolinks` | `true` | Link bare URLs and email addresses |
+| `breaks` | `true` | Convert soft line endings to breaks |
+| `strikethrough` | `true` | Parse double tildes |
+| `unicodeEmoji` | `true` | Split Unicode emoji into individual nodes |
+| `resolver` | Omitted | Resolve display values asynchronously |
+
+Version 2 keeps the existing token fields. Set the four boolean options to `false` to disable the new inline rules. Other plugins may enable similar features independently. A single hash now produces an h1. Setext headings and hash levels four through six are treated as message text. If your page reserves h1, adjust heading depths in a separate transform. Custom spoiler renderers should handle both spoiler node types.
+
+## Optional Git links
+
+Import `rehypeGitLinks` and add `.use(rehypeGitLinks)` after remark-rehype and before rehype-stringify. It shortens bare repository, commit, comparison, issue, pull request, file, and directory URLs on GitHub, GitLab, Codeberg, Bitbucket, and hosts like `git.example.org`. Custom labels and destinations stay intact. Style the resulting `git-link`, `git-repo`, `git-number`, `git-file`, and `git-ref` classes.
+
+## Development
+
+Run `npm ci` and `npm test` to build the package, check the public TypeScript API, and run the parser and rendering tests.
