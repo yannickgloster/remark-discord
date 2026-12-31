@@ -1,0 +1,660 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 0 6vw;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #151828;
+}
+header,
+footer,
+nav,
+aside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2em;
+}
+header,
+footer {
+  padding: 36px 0;
+}
+header b {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+footer {
+  font-size: 15px;
+}
+a,
+button {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+nav a {
+  text-decoration: none;
+}
+a:hover,
+button:hover {
+  text-decoration: underline;
+}
+main {
+  margin: 55px 0;
+}
+h1 {
+  margin: 0;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+p {
+  font-size: clamp(18px, 1.6vw, 26px);
+  line-height: 1.45;
+  max-width: 39ch;
+  margin: 26px 0 36px;
+}
+button {
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.ts-button {
+  border-radius: 9px;
+  padding: 17px 24px;
+  background: #171a2b;
+  color: white;
+  font-weight: 600;
+}
+small {
+  display: block;
+  font-size: 15px;
+}
+mark {
+  background: #dfe4ff;
+  color: #3545bf;
+  border-radius: 0.16em;
+  padding: 0 0.12em;
+  white-space: nowrap;
+}
+[aria-pressed="true"] {
+  color: #c1caff;
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+.sentence {
+  font-family: "Instrument Sans";
+  background: #e6ebff;
+  color: #182251;
+}
+.sentence h1 {
+  font-size: 7.15vw;
+  line-height: 1.2;
+}
+.sentence code {
+  font-size: 0.84em;
+  color: #4758df;
+}
+.sentence mark {
+  background: #4654d4;
+  color: white;
+}
+.sentence p {
+  max-width: 55ch;
+}
+
+@media (max-width: 780px) {
+  header,
+  footer {
+    padding: 24px 0;
+    font-size: 14px;
+  }
+  header b {
+    font-size: 17px;
+  }
+  footer {
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+}
+body.sentence {
+  display: block;
+  --pad: max(6vw, (100vw - 1250px)/2);
+  padding: 0 var(--pad);
+}
+.sentence header,
+.sentence nav,
+.actions,
+.switches,
+.bar,
+.shell {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 26px;
+}
+.sentence header,
+.bar,
+.shell {
+  justify-content: space-between;
+}
+.sentence main {
+  margin: 0;
+}
+.hero {
+  padding: clamp(36px, 5vh, 86px) 0 64px;
+}
+.sentence h1 {
+  font-size: min(7.15vw, 102px);
+}
+.sentence p {
+  font-size: clamp(18px, 1.45vw, 22px);
+  margin: 20px 0 28px;
+}
+a,
+button {
+  font-weight: 550;
+}
+.switches {
+  margin-bottom: 20px;
+}
+.switches button {
+  color: #4c5474;
+  padding: 6px 0;
+}
+.switches [aria-pressed="true"] {
+  color: #3441c0;
+  text-decoration-thickness: 2px;
+}
+.pair,
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+}
+.pair {
+  border-radius: 20px;
+  overflow: hidden;
+  background: white;
+}
+.editor,
+.chat,
+.snippet {
+  padding: 25px 30px;
+  min-width: 0;
+}
+.editor {
+  display: flex;
+  flex-direction: column;
+}
+.bar {
+  font-size: 16px;
+  font-weight: 650;
+  margin-bottom: 24px;
+}
+.bar button {
+  font-size: 14px;
+  color: #4252ce;
+}
+textarea,
+pre {
+  font:
+    15px/1.65 ui-monospace,
+    Menlo,
+    monospace;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea {
+  width: 100%;
+  flex: 1;
+  min-height: 166px;
+  padding: 0;
+  border: 0;
+  color: #263979;
+  resize: vertical;
+  background: white;
+}
+small {
+  color: #515b80;
+}
+#hint {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.chat,
+.snippet {
+  background: #232532;
+  color: #f0f1fa;
+}
+.chat .bar,
+.snippet .bar {
+  color: #d7daec;
+}
+.chat button,
+.snippet button {
+  color: #bcc5ff;
+}
+article {
+  display: grid;
+  grid-template-columns: 45px 1fr;
+  gap: 14px;
+  font: 17px/1.55 system-ui;
+  overflow-wrap: anywhere;
+}
+article[hidden] {
+  display: none;
+}
+article svg {
+  width: 100%;
+}
+article strong {
+  color: #ffbb97;
+}
+article time {
+  color: #b9bbcb;
+  font-size: 13px;
+  margin-left: 6px;
+}
+#result p {
+  margin: 3px 0;
+  font: inherit;
+}
+#result strong {
+  color: white;
+}
+#result :is(h1, h2, h3) {
+  font: bold 22px system-ui;
+  margin: 4px 0;
+}
+#result
+  :is(
+    .discord-user,
+    .discord-channel,
+    .discord-role,
+    .discord-command,
+    .discord-timestamp,
+    code
+  ) {
+  color: #d1d6ff;
+  background: #404678;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-weight: 550;
+}
+#result .discord-role {
+  background: #214e48;
+  color: #92f1d7;
+}
+#result :is(.discord-timestamp, code) {
+  background: #3a3c49;
+  color: white;
+}
+#result blockquote {
+  margin: 6px 0;
+  border-left: 4px solid #797f9a;
+  padding-left: 12px;
+}
+#result button {
+  background: #12141e;
+  border-radius: 5px;
+  padding: 0 8px;
+}
+.note {
+  margin: 16px 0;
+  line-height: 1.5;
+}
+
+.paper,
+#discordjs {
+  margin: 0 calc(-1 * var(--pad));
+  padding: clamp(56px, 7vw, 110px) var(--pad);
+  background: white;
+}
+.split {
+  gap: 6vw;
+  grid-template-columns: 0.85fr 1.4fr;
+}
+.split > * {
+  min-width: 0;
+}
+h2,
+h3 {
+  font-weight: 560;
+  margin: 0;
+  line-height: 1.1;
+}
+h2 {
+  font-size: clamp(36px, 4.2vw, 68px);
+  text-wrap: balance;
+}
+h3 {
+  font-size: clamp(26px, 2.3vw, 40px);
+}
+.split p {
+  margin: 16px 0;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.more {
+  padding: 110px 0 46px;
+}
+.shell,
+.output pre {
+  background: #edf0ff;
+  padding: 22px;
+  border-radius: 12px;
+}
+.shell button {
+  flex: none;
+  color: #3543bb;
+}
+.snippet {
+  border-radius: 14px;
+}
+.snippet pre {
+  color: #d4dbff;
+}
+.output {
+  margin-top: 56px;
+}
+.output pre + pre {
+  margin-top: 15px;
+  color: #3446b3;
+}
+.more h3:not(:first-child) {
+  margin-top: 50px;
+}
+@media (max-width: 900px) {
+  .pair,
+  .split {
+    grid-template-columns: 100%;
+  }
+  .split {
+    gap: 28px;
+  }
+  textarea {
+    min-height: 126px;
+  }
+  .hero {
+    padding-bottom: 46px;
+  }
+}
+@media (max-width: 620px) {
+  .sentence header,
+  .shell {
+    align-items: start;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .sentence nav,
+  .switches,
+  .actions {
+    gap: 16px;
+    font-size: 15px;
+    flex-wrap: wrap;
+  }
+  .sentence h1 {
+    font-size: 11vw;
+  }
+  .editor,
+  .chat,
+  .snippet {
+    padding: 20px 16px;
+  }
+  article {
+    grid-template-columns: 32px 1fr;
+    gap: 9px;
+    font-size: 16px;
+  }
+  textarea {
+    font-size: 16px;
+    min-height: 180px;
+  }
+  .bar {
+    gap: 6px;
+    font-size: 14px;
+  }
+  pre {
+    font-size: 13px;
+  }
+}
+
+#examples {
+  padding-bottom: clamp(42px, 5vw, 80px);
+}
+.managers {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 14px;
+}
+.managers button {
+  padding: 8px 0;
+  color: #4c5474;
+}
+.managers [aria-pressed="true"] {
+  color: #3441c0;
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 620px) {
+  .switches {
+    gap: 12px;
+    font-size: 14px;
+  }
+  textarea {
+    min-height: 220px;
+  }
+  .managers {
+    gap: 20px;
+  }
+}
+#result :is(.discord-channel, .discord-user, .discord-role) {
+  white-space: nowrap;
+}
+#command .tool {
+  color: #3745be;
+  font-weight: 700;
+}
+#command .verb {
+  color: #903678;
+}
+#command .plugin {
+  color: #00675b;
+  font-weight: 600;
+}
+
+/* Code examples and the live HTML view */
+.snippet pre,
+#html {
+  --keyword: #ffa4ce;
+  --value: #92e6bf;
+  --name: #97caff;
+  --call: #e1b7ff;
+  --literal: #ffcd92;
+  --muted: #a6aecb;
+}
+.output pre {
+  --keyword: #973367;
+  --value: #006755;
+  --name: #3249bf;
+  --call: #6632a8;
+  --literal: #924518;
+  --muted: #556082;
+}
+.token:is(.keyword, .tag, .operator) {
+  color: var(--keyword);
+}
+.token:is(.string, .attr-value, .selector) {
+  color: var(--value);
+}
+.token:is(.property, .attr-name, .class-name, .parameter) {
+  color: var(--name);
+}
+.token:is(.function, .builtin) {
+  color: var(--call);
+}
+.token:is(.number, .boolean, .constant) {
+  color: var(--literal);
+}
+.token:is(.comment, .punctuation) {
+  color: var(--muted);
+}
+#syntax {
+  scroll-margin-top: 44px;
+  padding-bottom: clamp(56px, 7vw, 110px);
+  align-items: center;
+}
+#syntax table {
+  width: 100%;
+  border-spacing: 0;
+  background: #ffffffad;
+  border-radius: 16px;
+  text-align: left;
+  padding: 6px 24px;
+}
+#syntax :is(th, td) {
+  padding: 14px 0;
+  font-weight: 500;
+}
+#syntax thead th {
+  font-size: 14px;
+  color: #515b80;
+}
+#syntax tbody :is(td, th) {
+  border-top: 1px solid #dbe0f5;
+}
+#syntax tr > :last-child {
+  text-align: right;
+}
+#syntax code {
+  font-size: 15px;
+  color: #3546ad;
+}
+#syntax mark {
+  background: #dfe4ff;
+  color: #3442ae;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.install-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.install-head p {
+  margin: 12px 0 0;
+  font-size: 18px;
+}
+.managers {
+  margin: 0;
+}
+.setup {
+  margin-top: clamp(44px, 5vw, 76px);
+}
+#discordjs {
+  background: #181b32;
+  color: #f6f7ff;
+}
+#discordjs h2 span {
+  display: block;
+  color: #b4bcff;
+}
+#discordjs p {
+  color: #d7dcf5;
+}
+#discordjs :is(code, a) {
+  color: #bdc7ff;
+}
+#discordjs .snippet {
+  background: #252945;
+}
+#discordjs .snippet .bar {
+  color: #edf0ff;
+}
+@media (min-width: 901px) {
+  #discordjs > div:first-child {
+    position: sticky;
+    top: 52px;
+    align-self: start;
+  }
+}
+@media (max-width: 900px) {
+  .install-head {
+    align-items: start;
+    flex-direction: column;
+  }
+  #discordjs h2 span {
+    display: inline;
+  }
+  .more {
+    padding-block: 60px;
+  }
+  .sentence nav {
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 620px) {
+  .sentence nav {
+    gap: 12px 16px;
+  }
+  #syntax table {
+    padding: 4px 14px;
+    font-size: 15px;
+  }
+  #syntax thead {
+    display: none;
+  }
+  #syntax tbody,
+  #syntax th {
+    display: block;
+  }
+  #syntax tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 12px 0;
+  }
+  #syntax tr + tr {
+    border-top: 1px solid #dbe0f5;
+  }
+  #syntax tbody :is(td, th) {
+    border: 0;
+    padding: 3px 0;
+  }
+  #syntax th {
+    grid-column: 1/-1;
+  }
+  #syntax code {
+    font-size: 14px;
+  }
+}
+.sentence nav:first-of-type {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .sentence header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px 8px;
+    align-items: center;
+  }
+  .sentence nav:first-of-type {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .sentence nav:last-of-type {
+    grid-area: 1/2;
+    gap: 12px;
+  }
+}

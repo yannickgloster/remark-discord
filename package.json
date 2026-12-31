@@ -1,6 +1,6 @@
 {
   "name": "remark-discord",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "Parse Discord-flavored Markdown with remark. Render mentions, emoji, timestamps, slash commands, and spoilers in HTML with rehype.",
   "keywords": [
     "remark",
@@ -61,7 +61,7 @@
     "type": "git",
     "url": "git+https://github.com/yannickgloster/remark-discord.git"
   },
-  "homepage": "https://github.com/yannickgloster/remark-discord#readme",
+  "homepage": "https://yannickgloster.github.io/remark-discord/",
   "bugs": {
     "url": "https://github.com/yannickgloster/remark-discord/issues"
   }

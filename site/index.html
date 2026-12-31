@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>remark-discord · Discord Markdown for remark and rehype</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta
+      name="description"
+      content="Parse Discord Markdown with remark and render it as HTML with rehype. Preview mentions, timestamps and spoilers in your browser."
+    />
+    <link rel="stylesheet" href="font.css" />
+    <link rel="stylesheet" href="page.css" />
+    <script defer src="preview.js"></script>
+  </head>
+  <body class="sentence">
+    <header>
+      <b>remark-discord</b>
+      <nav aria-label="On this page">
+        <a href="#examples">Examples</a><a href="#syntax">Syntax</a
+        ><a href="#install">Install</a><a href="#discordjs">discord.js</a>
+      </nav>
+      <nav aria-label="Project links">
+        <a
+          href="https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md"
+          >Docs</a
+        ><a href="https://github.com/yannickgloster/remark-discord">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <h1 class="ts-title">
+          Turn <code>&lt;@42&gt;</code> into <mark>@Ace</mark><br />with remark.
+        </h1>
+        <p>
+          Parse Discord Markdown with remark and render it as HTML with rehype.
+          Both work offline.
+        </p>
+        <div class="actions">
+          <button class="ts-button" data-copy="agent">Copy for agent</button>
+          <a href="#install">Install manually</a>
+        </div>
+        <p hidden id="agent">
+          Use
+          [remark-discord](https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md)
+          to render Discord messages as HTML in this project.
+        </p>
+      </section>
+      <section id="examples" aria-label="Message examples">
+        <div class="switches">
+          <button aria-pressed="true">Movie night</button
+          ><button aria-pressed="false">Book club</button
+          ><button aria-pressed="false">Study group</button>
+        </div>
+        <div class="pair">
+          <div class="editor">
+            <div class="bar">
+              <label for="source">Discord Markdown</label
+              ><button id="reset">Reset example</button>
+            </div>
+            <textarea
+              id="source"
+              maxlength="2000"
+              spellcheck="false"
+              aria-describedby="hint"
+            ></textarea>
+            <small id="hint">Try adding &lt;@42&gt; to the message.</small>
+          </div>
+          <div class="chat">
+            <div class="bar">
+              <b id="channel"># general</b
+              ><button id="toggle">Show HTML</button>
+            </div>
+            <article>
+              <svg aria-hidden="true" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="24" fill="#f9aa80" />
+                <path
+                  d="M7 28L11 9l10 8h7l10-8 3 19q0 13-17 13T7 28"
+                  fill="#382648"
+                />
+                <path
+                  d="M15 25v4m17-4v4"
+                  stroke="#ffeaba"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                />
+                <path d="M21 31l3 3 3-3" fill="#f9aa80" />
+              </svg>
+              <div>
+                <strong>Mika</strong> <time datetime="17:42">5:42 PM</time>
+                <div id="result"></div>
+              </div>
+            </article>
+            <pre id="html" hidden></pre>
+          </div>
+        </div>
+        <small class="note"
+          >remark-discord renders the message text. The preview adds sample
+          names, an avatar and CSS.</small
+        >
+      </section>
+      <section id="syntax" class="split">
+        <div>
+          <h2>Discord syntax</h2>
+          <p>
+            The preview uses these names for mentions and shows timestamps in
+            your time zone.
+          </p>
+          <a
+            href="https://github.com/yannickgloster/remark-discord#supported-syntax"
+            >Full syntax reference</a
+          >
+        </div>
+        <table aria-label="Discord syntax examples">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Markdown</th>
+              <th>Preview</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">User</th>
+              <td><code>&lt;@42&gt;</code></td>
+              <td><mark>@Ace</mark></td>
+            </tr>
+            <tr>
+              <th scope="row">Channel</th>
+              <td><code>&lt;#7&gt;</code></td>
+              <td><mark>#movie-night</mark></td>
+            </tr>
+            <tr>
+              <th scope="row">Role</th>
+              <td><code>&lt;@&amp;8&gt;</code></td>
+              <td><mark>@Movie Crew</mark></td>
+            </tr>
+            <tr>
+              <th scope="row">Timestamp</th>
+              <td><code>&lt;t:1800039600:t&gt;</code></td>
+              <td><time id="local">Local time</time></td>
+            </tr>
+            <tr>
+              <th scope="row">Command</th>
+              <td><code>&lt;/remind:42&gt;</code></td>
+              <td><mark>/remind</mark></td>
+            </tr>
+            <tr>
+              <th scope="row">Spoiler</th>
+              <td><code>||the cat||</code></td>
+              <td>Hidden text</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="paper" id="install">
+        <div class="install-head">
+          <div>
+            <h2>Install manually</h2>
+            <p>Run this command in your project directory.</p>
+          </div>
+          <div class="managers" role="group" aria-label="Package manager">
+            <button aria-pressed="true" data-prefix="npm install">npm</button>
+            <button aria-pressed="false" data-prefix="pnpm add">pnpm</button>
+            <button aria-pressed="false" data-prefix="yarn add">Yarn</button>
+            <button aria-pressed="false" data-prefix="bun add">Bun</button>
+          </div>
+        </div>
+        <div class="shell">
+          <pre id="command" aria-live="polite">
+<span class="tool">npm</span> <span class="verb">install</span> <span class="plugin">remark-discord</span> unified remark-parse remark-rehype rehype-stringify</pre>
+          <button data-copy="command">Copy command</button>
+        </div>
+        <section class="split setup">
+          <div>
+            <h3>Resolve a user mention</h3>
+            <p>
+              The resolver looks up ID <code>42</code> in a local map and
+              returns <code>@Ace</code>.
+            </p>
+            <a href="#discordjs">See the discord.js example</a>
+          </div>
+          <div class="snippet">
+            <div class="bar">
+              JavaScript <button data-copy="sample">Copy code</button>
+            </div>
+            <pre id="sample" data-lang="javascript">
+import { unified } from "unified";
+import parse from "remark-parse";
+import bridge from "remark-rehype";
+import stringify from "rehype-stringify";
+import discord, {
+  discordRemarkRehypeHandlers as handlers
+} from "remark-discord";
+
+const users = new Map([["42", "@Ace"]]);
+const renderer = unified()
+  .use(parse)
+  .use(discord, {
+    resolver: {
+      user: ({ id }) =&gt; users.get(id)
+    }
+  })
+  .use(bridge, { handlers })
+  .use(stringify);
+
+const file = await renderer.process("Hi &lt;@42&gt;!");
+console.log(String(file));</pre>
+          </div>
+        </section>
+        <section class="split output">
+          <div>
+            <h3>Style the mention</h3>
+            <p>
+              The HTML wraps <code>@Ace</code> in a span. Target
+              <code>.discord-user</code> in your CSS.
+            </p>
+          </div>
+          <div>
+            <pre data-lang="markup">
+&lt;p&gt;Hi &lt;span class="discord-user"&gt;@Ace&lt;/span&gt;!&lt;/p&gt;</pre>
+            <pre data-lang="css">
+.discord-user {
+  color: white;
+  background: #4654d4;
+  border-radius: 0.16em;
+  padding: 0 0.12em;
+}</pre>
+          </div>
+        </section>
+      </section>
+      <section class="split" id="discordjs">
+        <div>
+          <h2>Use with <span>discord.js</span></h2>
+          <p>
+            In your <a href="https://discord.js.org/">discord.js</a> v14 bot,
+            call <code>await renderMessage(message)</code> inside the
+            <code>messageCreate</code> handler.
+          </p>
+          <p>
+            If Alex goes by Ace on this server,
+            <code>&lt;@42&gt;</code> becomes <code>@Ace</code>. If the member
+            isn’t cached, the resolver falls back to their username.
+          </p>
+          <p>
+            The bot also reads channel names, role colors and custom emoji from
+            its cache without making extra API calls.
+          </p>
+          <a
+            href="https://github.com/yannickgloster/remark-discord#render-messages-with-discordjs"
+            >See the HTML output</a
+          >
+        </div>
+        <div class="snippet">
+          <div class="bar">
+            JavaScript <button data-copy="bot">Copy code</button>
+          </div>
+          <pre id="bot" data-lang="javascript">
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import rehypeStringify from "rehype-stringify";
+import remarkDiscord, { discordRemarkRehypeHandlers } from "remark-discord";
+
+/** @param {import("discord.js").Message} message */
+export async function renderMessage(message) {
+  const { guild, mentions } = message;
+  const renderer = unified()
+    .use(remarkParse)
+    .use(remarkDiscord, {
+      resolver: {
+        user({ id }) {
+          const name = mentions.members?.get(id)?.displayName
+            ?? mentions.users.get(id)?.username;
+          return name &amp;&amp; `@${name}`;
+        },
+        role({ id }) {
+          const role = mentions.roles.get(id);
+          if (!role) return null;
+          return {
+            name: `@${role.name}`,
+            color: role.colors.primaryColor ? role.hexColor : undefined,
+          };
+        },
+        channel({ id }) {
+          const name = guild?.channels.cache.get(id)?.name;
+          return name &amp;&amp; `#${name}`;
+        },
+        emoji: ({ id }) =&gt; guild?.emojis.cache.get(id)?.imageURL(),
+      },
+    })
+    .use(remarkRehype, { handlers: discordRemarkRehypeHandlers })
+    .use(rehypeStringify);
+
+  return String(await renderer.process(message.content));
+}</pre>
+        </div>
+      </section>
+      <section class="split more">
+        <h2>Parsing and rendering</h2>
+        <div>
+          <h3>Read mention IDs</h3>
+          <p>
+            <code>parse()</code> keeps user, channel and role IDs as strings in
+            the Markdown tree.
+          </p>
+          <a
+            href="https://github.com/yannickgloster/remark-discord#parse-a-message-with-remark"
+            >Parse a message</a
+          >
+          <h3>Redact or hide spoilers</h3>
+          <p>
+            By default, the HTML handlers replace the original text with
+            <code>[spoiler]</code>. The book club example uses
+            <code>hidden</code>, which keeps the text in the HTML so readers can
+            reveal it.
+          </p>
+          <a
+            href="https://github.com/yannickgloster/remark-discord/blob/main/USAGE.md#spoilers"
+            >Compare spoiler options</a
+          >
+          <h3>Process existing HTML</h3>
+          <p>
+            <code>rehypeDiscord</code> handles Discord syntax in text and leaves
+            links and code blocks alone.
+          </p>
+          <a
+            href="https://github.com/yannickgloster/remark-discord#render-existing-html-with-rehype"
+            >See the rehype example</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer>
+      <b>remark-discord</b
+      ><a href="https://www.npmjs.com/package/remark-discord">View on npm</a>
+    </footer>
+  </body>
+</html>

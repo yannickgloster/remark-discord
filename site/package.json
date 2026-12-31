@@ -1,0 +1,12 @@
+{
+  "name": "remark-discord-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild preview-src.js --bundle --minify --outfile=dist/preview.js && cp index.html page.css font.css favicon.svg OFL.txt Prism-LICENSE.txt dist/"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prismjs": "1.30.0"
+  }
+}
